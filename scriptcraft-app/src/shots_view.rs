@@ -428,11 +428,16 @@ pub fn show(
                 ui.spacing_mut().item_spacing.x = 10.0;
 
                 // Segmented view mode toggle
+                let m3 = crate::theme::kit_is_material3();
                 egui::Frame::new()
-                    .fill(kit().base)
-                    .stroke(Stroke::new(1.0_f32, kit().stroke))
-                    .corner_radius(CornerRadius::same(6))
-                    .inner_margin(Margin::same(2))
+                    .fill(if m3 { kit().button } else { kit().base })
+                    .stroke(if m3 {
+                        Stroke::NONE
+                    } else {
+                        Stroke::new(1.0_f32, kit().stroke)
+                    })
+                    .corner_radius(CornerRadius::same(if m3 { 14 } else { 6 }))
+                    .inner_margin(Margin::same(if m3 { 3 } else { 2 }))
                     .show(ui, |ui| {
                         ui.spacing_mut().item_spacing.x = 2.0;
                         for mode in ShotsViewMode::ALL {
@@ -455,9 +460,11 @@ pub fn show(
                             )
                             .fill(fill)
                             .stroke(Stroke::NONE)
-                            .corner_radius(CornerRadius::same(4))
+                            .corner_radius(CornerRadius::same(if m3 { 12 } else { 4 }))
                             .min_size(Vec2::new(0.0, 24.0));
-                            if ui.add(btn).clicked() {
+                            let r = ui.add(btn);
+                            crate::theme::paint_m3_ripple(ui, r.rect, 12.0, &r);
+                            if r.clicked() {
                                 state.view_mode = mode;
                             }
                         }
@@ -509,9 +516,13 @@ pub fn show(
                 };
                 egui::Frame::new()
                     .fill(kit().surface)
-                    .stroke(Stroke::new(1.0_f32, kit().stroke))
-                    .corner_radius(CornerRadius::same(6))
-                    .inner_margin(Margin::symmetric(10, 4))
+                    .stroke(if m3 {
+                        Stroke::NONE
+                    } else {
+                        Stroke::new(1.0_f32, kit().stroke)
+                    })
+                    .corner_radius(CornerRadius::same(if m3 { 14 } else { 6 }))
+                    .inner_margin(Margin::symmetric(if m3 { 12 } else { 10 }, 4))
                     .show(ui, |ui| {
                         ui.label(RichText::new(kpi_text).size(12.0).color(kit().text))
                             .on_hover_text(kpi_tip);
@@ -542,10 +553,14 @@ pub fn show(
                         ("Zoom out script", "Reset script zoom", "Zoom in script")
                     };
                     egui::Frame::new()
-                        .fill(kit().base)
-                        .stroke(Stroke::new(1.0_f32, kit().stroke))
-                        .corner_radius(CornerRadius::same(6))
-                        .inner_margin(Margin::same(2))
+                        .fill(if m3 { kit().button } else { kit().base })
+                        .stroke(if m3 {
+                            Stroke::NONE
+                        } else {
+                            Stroke::new(1.0_f32, kit().stroke)
+                        })
+                        .corner_radius(CornerRadius::same(if m3 { 14 } else { 6 }))
+                        .inner_margin(Margin::same(if m3 { 3 } else { 2 }))
                         .show(ui, |ui| {
                             ui.spacing_mut().item_spacing.x = 1.0;
                             let minus = ui
@@ -560,7 +575,7 @@ pub fn show(
                                     )
                                     .fill(Color32::TRANSPARENT)
                                     .stroke(Stroke::NONE)
-                                    .corner_radius(CornerRadius::same(4))
+                                    .corner_radius(CornerRadius::same(if m3 { 11 } else { 4 }))
                                     .min_size(Vec2::new(22.0, 22.0)),
                                 )
                                 .on_hover_text(out_lbl);
@@ -571,6 +586,9 @@ pub fn show(
                                     out_lbl,
                                 )
                             });
+                            if can_out {
+                                crate::theme::paint_m3_ripple(ui, minus.rect, 11.0, &minus);
+                            }
                             if minus.clicked() {
                                 state.zoom_out();
                             }
@@ -584,7 +602,7 @@ pub fn show(
                                     )
                                     .fill(Color32::TRANSPARENT)
                                     .stroke(Stroke::NONE)
-                                    .corner_radius(CornerRadius::same(4))
+                                    .corner_radius(CornerRadius::same(if m3 { 11 } else { 4 }))
                                     .min_size(Vec2::new(40.0, 22.0)),
                                 )
                                 .on_hover_text("Reset zoom to 100%");
@@ -595,6 +613,7 @@ pub fn show(
                                     reset_lbl,
                                 )
                             });
+                            crate::theme::paint_m3_ripple(ui, reset.rect, 11.0, &reset);
                             if reset.clicked() {
                                 state.zoom_reset();
                             }
@@ -611,7 +630,7 @@ pub fn show(
                                     )
                                     .fill(Color32::TRANSPARENT)
                                     .stroke(Stroke::NONE)
-                                    .corner_radius(CornerRadius::same(4))
+                                    .corner_radius(CornerRadius::same(if m3 { 11 } else { 4 }))
                                     .min_size(Vec2::new(22.0, 22.0)),
                                 )
                                 .on_hover_text(in_lbl);
@@ -622,6 +641,9 @@ pub fn show(
                                     in_lbl,
                                 )
                             });
+                            if can_in {
+                                crate::theme::paint_m3_ripple(ui, plus.rect, 11.0, &plus);
+                            }
                             if plus.clicked() {
                                 state.zoom_in();
                             }
@@ -633,6 +655,12 @@ pub fn show(
                     ui.spacing_mut().item_spacing.x = 5.0;
 
                     let has_shots = !project.shots.is_empty();
+                    let exp_r = if m3 { 13 } else { 6 };
+                    let exp_stroke = if m3 {
+                        Stroke::NONE
+                    } else {
+                        Stroke::new(1.0_f32, kit().stroke)
+                    };
                     let breakdown_btn = egui::Button::new(
                         RichText::new("Breakdown PDF…")
                             .size(11.5)
@@ -649,15 +677,17 @@ pub fn show(
                         kit().button
                     })
                     .stroke(Stroke::NONE)
-                    .corner_radius(CornerRadius::same(6))
+                    .corner_radius(CornerRadius::same(exp_r))
                     .min_size(Vec2::new(0.0, 26.0));
-                    if ui
+                    let r = ui
                         .add_enabled(has_shots, breakdown_btn)
                         .on_hover_text(
                             "Export full Director's Breakdown PDF (vector floor plans, shot cards, storyboards & colored script)",
-                        )
-                        .clicked()
-                    {
+                        );
+                    if has_shots {
+                        crate::theme::paint_m3_ripple(ui, r.rect, 13.0, &r);
+                    }
+                    if r.clicked() {
                         action = ShotsAction::ExportBreakdownPdf;
                     }
 
@@ -671,14 +701,16 @@ pub fn show(
                             }),
                     )
                     .fill(kit().button)
-                    .stroke(Stroke::new(1.0_f32, kit().stroke))
-                    .corner_radius(CornerRadius::same(6))
+                    .stroke(exp_stroke)
+                    .corner_radius(CornerRadius::same(exp_r))
                     .min_size(Vec2::new(0.0, 26.0));
-                    if ui
+                    let r = ui
                         .add_enabled(has_shots, colored_btn)
-                        .on_hover_text("Export screenplay PDF with shot highlights and legend")
-                        .clicked()
-                    {
+                        .on_hover_text("Export screenplay PDF with shot highlights and legend");
+                    if has_shots {
+                        crate::theme::paint_m3_ripple(ui, r.rect, 13.0, &r);
+                    }
+                    if r.clicked() {
                         action = ShotsAction::ExportColoredScriptPdf;
                     }
 
@@ -691,14 +723,16 @@ pub fn show(
                             },
                         ))
                         .fill(kit().button)
-                        .stroke(Stroke::new(1.0_f32, kit().stroke))
-                        .corner_radius(CornerRadius::same(6))
+                        .stroke(exp_stroke)
+                        .corner_radius(CornerRadius::same(exp_r))
                         .min_size(Vec2::new(0.0, 26.0));
-                    if ui
+                    let r = ui
                         .add_enabled(has_shots, list_btn)
-                        .on_hover_text("Export formatted shot list table PDF grouped by scene")
-                        .clicked()
-                    {
+                        .on_hover_text("Export formatted shot list table PDF grouped by scene");
+                    if has_shots {
+                        crate::theme::paint_m3_ripple(ui, r.rect, 13.0, &r);
+                    }
+                    if r.clicked() {
                         action = ShotsAction::ExportShotListPdf;
                     }
 
@@ -709,14 +743,16 @@ pub fn show(
                             kit().disabled_text
                         }))
                         .fill(kit().button)
-                        .stroke(Stroke::new(1.0_f32, kit().stroke))
-                        .corner_radius(CornerRadius::same(6))
+                        .stroke(exp_stroke)
+                        .corner_radius(CornerRadius::same(exp_r))
                         .min_size(Vec2::new(0.0, 26.0));
-                    if ui
+                    let r = ui
                         .add_enabled(has_shots, csv_btn)
-                        .on_hover_text("Export shot list spreadsheet (UTF-8 CSV)")
-                        .clicked()
-                    {
+                        .on_hover_text("Export shot list spreadsheet (UTF-8 CSV)");
+                    if has_shots {
+                        crate::theme::paint_m3_ripple(ui, r.rect, 13.0, &r);
+                    }
+                    if r.clicked() {
                         action = ShotsAction::ExportShotListCsv;
                     }
                 });
@@ -1003,24 +1039,45 @@ fn scene_nav_row(
     });
 
     if ui.is_rect_visible(rect) {
-        let p = ui.painter();
-        let bg = if active {
-            kit().accent_soft
-        } else if resp.hovered() {
-            kit().hover_light
-        } else {
-            Color32::TRANSPARENT
-        };
-        if bg != Color32::TRANSPARENT {
-            p.rect_filled(rect, CornerRadius::same(6), bg);
-        }
-        if active {
-            let bar = Rect::from_min_size(
-                Pos2::new(rect.left(), rect.top() + 6.0),
-                Vec2::new(3.0, rect.height() - 12.0),
+        let m3 = crate::theme::kit_is_material3();
+        if m3 {
+            let act_t = crate::theme::m3_ease_out(ui.ctx().animate_bool_with_time(
+                resp.id.with("m3_sh_sc_act"),
+                active,
+                0.22,
+            ));
+            let hov_t = ui.ctx().animate_bool_with_time(
+                resp.id.with("m3_sh_sc_hov"),
+                resp.hovered() && !active,
+                0.14,
             );
-            p.rect_filled(bar, CornerRadius::same(2), kit().accent);
+            let base_bg = crate::theme::lerp_color(Color32::TRANSPARENT, kit().hover_light, hov_t);
+            let bg = crate::theme::lerp_color(base_bg, kit().accent_soft, act_t);
+            if bg != Color32::TRANSPARENT {
+                ui.painter().rect_filled(rect, CornerRadius::same(14), bg);
+            }
+            crate::theme::paint_m3_ripple(ui, rect, 14.0, &resp);
+        } else {
+            let p = ui.painter();
+            let bg = if active {
+                kit().accent_soft
+            } else if resp.hovered() {
+                kit().hover_light
+            } else {
+                Color32::TRANSPARENT
+            };
+            if bg != Color32::TRANSPARENT {
+                p.rect_filled(rect, CornerRadius::same(6), bg);
+            }
+            if active {
+                let bar = Rect::from_min_size(
+                    Pos2::new(rect.left(), rect.top() + 6.0),
+                    Vec2::new(3.0, rect.height() - 12.0),
+                );
+                p.rect_filled(bar, CornerRadius::same(2), kit().accent);
+            }
         }
+        let p = ui.painter();
 
         let num_font = FontId::monospace(11.0);
         let num_galley = p.layout_no_wrap(
@@ -1039,7 +1096,7 @@ fn scene_nav_row(
         );
         p.rect_filled(
             badge_rect,
-            CornerRadius::same(4),
+            CornerRadius::same(if m3 { 9 } else { 4 }),
             if active { kit().surface } else { kit().base },
         );
         p.galley(
@@ -1167,11 +1224,16 @@ fn show_right_pane(
         .auto_shrink([false, false])
         .show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 6.0;
+            let m3 = crate::theme::kit_is_material3();
             if scene_shot_indices.is_empty() {
                 egui::Frame::new()
-                    .fill(kit().base)
-                    .stroke(Stroke::new(1.0_f32, kit().stroke))
-                    .corner_radius(CornerRadius::same(8))
+                    .fill(if m3 { kit().surface } else { kit().base })
+                    .stroke(if m3 {
+                        Stroke::NONE
+                    } else {
+                        Stroke::new(1.0_f32, kit().stroke)
+                    })
+                    .corner_radius(CornerRadius::same(if m3 { 14 } else { 8 }))
                     .inner_margin(Margin::same(12))
                     .show(ui, |ui| {
                         ui.label(
@@ -1217,11 +1279,12 @@ fn show_right_pane(
                     let mut action_btns_rect = Rect::NOTHING;
                     let frame_resp = egui::Frame::new()
                         .fill(fill_col)
-                        .stroke(Stroke::new(
-                            if selected { 1.5_f32 } else { 1.0_f32 },
-                            border_col,
-                        ))
-                        .corner_radius(CornerRadius::same(7))
+                        .stroke(if m3 && !selected {
+                            Stroke::NONE
+                        } else {
+                            Stroke::new(if selected { 1.5_f32 } else { 1.0_f32 }, border_col)
+                        })
+                        .corner_radius(CornerRadius::same(if m3 { 14 } else { 7 }))
                         .inner_margin(Margin::symmetric(10, 8))
                         .show(ui, |ui| {
                             ui.horizontal(|ui| {

@@ -1443,6 +1443,7 @@ pub fn show(
 }
 
 fn tool_chip(ui: &mut Ui, label: &str, active: bool, tip: &str) -> egui::Response {
+    let m3 = crate::theme::kit_is_material3();
     let btn = egui::Button::new(RichText::new(label).size(11.5).color(if active {
         kit().accent_text
     } else {
@@ -1453,24 +1454,35 @@ fn tool_chip(ui: &mut Ui, label: &str, active: bool, tip: &str) -> egui::Respons
     } else {
         kit().button
     })
-    .stroke(Stroke::new(
-        1.0_f32,
-        if active { kit().accent } else { kit().stroke },
-    ))
-    .corner_radius(CornerRadius::same(5))
+    .stroke(if m3 {
+        Stroke::NONE
+    } else {
+        Stroke::new(1.0_f32, if active { kit().accent } else { kit().stroke })
+    })
+    .corner_radius(CornerRadius::same(if m3 { 12 } else { 5 }))
     .min_size(Vec2::new(0.0, 24.0));
-    ui.add(btn)
+    let r = ui
+        .add(btn)
         .on_hover_cursor(egui::CursorIcon::PointingHand)
-        .on_hover_text(tip)
+        .on_hover_text(tip);
+    crate::theme::paint_m3_ripple(ui, r.rect, 12.0, &r);
+    r
 }
 
 fn danger_chip(ui: &mut Ui, label: &str) -> egui::Response {
+    let m3 = crate::theme::kit_is_material3();
     let btn = egui::Button::new(RichText::new(label).size(11.5).color(kit().spell_error))
-        .fill(kit().base)
-        .stroke(Stroke::new(1.0_f32, kit().stroke))
-        .corner_radius(CornerRadius::same(5))
+        .fill(if m3 { kit().button } else { kit().base })
+        .stroke(if m3 {
+            Stroke::NONE
+        } else {
+            Stroke::new(1.0_f32, kit().stroke)
+        })
+        .corner_radius(CornerRadius::same(if m3 { 12 } else { 5 }))
         .min_size(Vec2::new(0.0, 24.0));
-    ui.add(btn).on_hover_cursor(egui::CursorIcon::PointingHand)
+    let r = ui.add(btn).on_hover_cursor(egui::CursorIcon::PointingHand);
+    crate::theme::paint_m3_ripple(ui, r.rect, 12.0, &r);
+    r
 }
 
 fn hit_test_plan(

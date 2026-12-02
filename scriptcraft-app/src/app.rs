@@ -615,9 +615,27 @@ fn element_label(t: ElementType) -> &'static str {
 /// the active element carries a soft accent surface and 3px left bar.
 fn fmt_button(ui: &mut egui::Ui, label: &str, active: bool) -> bool {
     let c = kit();
+    let m3 = crate::theme::kit_is_material3();
     let (rect, resp) =
         ui.allocate_exact_size(egui::vec2(ui.available_width(), 30.0), egui::Sense::click());
-    if active {
+    if m3 {
+        let act_t = crate::theme::m3_ease_out(ui.ctx().animate_bool_with_time(
+            resp.id.with("m3_fmt_act"),
+            active,
+            0.22,
+        ));
+        let hov_t = ui.ctx().animate_bool_with_time(
+            resp.id.with("m3_fmt_hov"),
+            resp.hovered() && !active,
+            0.14,
+        );
+        let base_bg = crate::theme::lerp_color(egui::Color32::TRANSPARENT, c.hover_light, hov_t);
+        let bg = crate::theme::lerp_color(base_bg, c.accent_soft, act_t);
+        if bg != egui::Color32::TRANSPARENT {
+            ui.painter().rect_filled(rect, 15.0, bg);
+        }
+        crate::theme::paint_m3_ripple(ui, rect, 15.0, &resp);
+    } else if active {
         ui.painter().rect_filled(rect, 7.0, c.accent_soft);
         let bar = egui::Rect::from_min_size(
             egui::pos2(rect.left(), rect.top() + 6.0),
@@ -648,14 +666,17 @@ fn fmt_button(ui: &mut egui::Ui, label: &str, active: bool) -> bool {
             egui::pos2(x + 9.0, rect.center().y),
             egui::vec2(18.0, 18.0),
         );
+        let cap_r = if m3 { 9.0 } else { 4.0 };
         ui.painter()
-            .rect_filled(cap, 4.0, if active { c.accent_soft } else { c.button });
-        ui.painter().rect_stroke(
-            cap,
-            4.0,
-            egui::Stroke::new(1.0_f32, if active { c.accent } else { c.sep }),
-            egui::StrokeKind::Inside,
-        );
+            .rect_filled(cap, cap_r, if active { c.accent_soft } else { c.button });
+        if !m3 {
+            ui.painter().rect_stroke(
+                cap,
+                4.0,
+                egui::Stroke::new(1.0_f32, if active { c.accent } else { c.sep }),
+                egui::StrokeKind::Inside,
+            );
+        }
         ui.painter().text(
             cap.center(),
             egui::Align2::CENTER_CENTER,
@@ -689,20 +710,33 @@ fn fmt_button(ui: &mut egui::Ui, label: &str, active: bool) -> bool {
 fn fmt_nav_button(ui: &mut egui::Ui, label: &str, width: f32) -> bool {
     let c = kit();
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, 28.0), egui::Sense::click());
-    ui.painter().rect_filled(rect, 7.0, button_fill(&resp));
-    ui.painter().rect_stroke(
-        rect,
-        7.0,
-        egui::Stroke::new(
-            1.0_f32,
-            if resp.hovered() {
-                c.field_stroke
-            } else {
-                c.sep
-            },
-        ),
-        egui::StrokeKind::Inside,
-    );
+    if crate::theme::kit_is_material3() {
+        let hov_t =
+            ui.ctx()
+                .animate_bool_with_time(resp.id.with("m3_nav_hov"), resp.hovered(), 0.14);
+        let fill = if resp.is_pointer_button_down_on() {
+            c.field_stroke
+        } else {
+            crate::theme::lerp_color(c.button, c.button_hover, hov_t)
+        };
+        ui.painter().rect_filled(rect, 14.0, fill);
+        crate::theme::paint_m3_ripple(ui, rect, 15.0, &resp);
+    } else {
+        ui.painter().rect_filled(rect, 7.0, button_fill(&resp));
+        ui.painter().rect_stroke(
+            rect,
+            7.0,
+            egui::Stroke::new(
+                1.0_f32,
+                if resp.hovered() {
+                    c.field_stroke
+                } else {
+                    c.sep
+                },
+            ),
+            egui::StrokeKind::Inside,
+        );
+    }
     ui.painter().text(
         rect.center(),
         egui::Align2::CENTER_CENTER,
@@ -727,12 +761,27 @@ fn menu_row(
     checked: Option<bool>,
 ) -> bool {
     let c = kit();
+    let m3 = crate::theme::kit_is_material3();
     let (rect, resp) =
         ui.allocate_exact_size(egui::vec2(ui.available_width(), 28.0), egui::Sense::click());
     let hover = enabled && resp.hovered();
-    if hover {
-        ui.painter()
-            .rect_filled(rect.shrink2(egui::vec2(4.0, 1.0)), 6.0, c.button_hover);
+    let pill_rect = rect.shrink2(egui::vec2(4.0, 1.0));
+    if m3 {
+        let hov_t = ui
+            .ctx()
+            .animate_bool_with_time(resp.id.with("m3_mrow_hov"), hover, 0.12);
+        if hov_t > 0.01 {
+            ui.painter().rect_filled(
+                pill_rect,
+                12.0,
+                crate::theme::lerp_color(egui::Color32::TRANSPARENT, c.button_hover, hov_t),
+            );
+        }
+        if enabled {
+            crate::theme::paint_m3_ripple(ui, pill_rect, 12.0, &resp);
+        }
+    } else if hover {
+        ui.painter().rect_filled(pill_rect, 6.0, c.button_hover);
     }
     let fg = if enabled { c.text } else { c.disabled_text };
     let mut x = rect.left() + 14.0;
@@ -1610,6 +1659,11 @@ impl ScriptCraftApp {
     /// Test hook: set the persisted theme choice.
     pub fn set_theme(&mut self, theme: Theme) {
         self.settings.theme = theme;
+    }
+
+    /// Test hook: set the UI design language (`Default` or `Material3`).
+    pub fn set_design_language(&mut self, design: crate::theme::DesignLanguage) {
+        self.settings.design_language = design;
     }
 
     /// Test hook: pick one of the two original palettes by brightness.
@@ -4669,7 +4723,25 @@ fn toolbar_icon_button(
 ) -> egui::Response {
     let c = kit();
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(30.0, 28.0), egui::Sense::click());
-    if enabled && resp.is_pointer_button_down_on() {
+    if crate::theme::kit_is_material3() {
+        let hov_t = ui.ctx().animate_bool_with_time(
+            resp.id.with("m3_tb_hov"),
+            enabled && resp.hovered(),
+            0.14,
+        );
+        if enabled && resp.is_pointer_button_down_on() {
+            ui.painter().rect_filled(rect, 14.0, c.field_stroke);
+        } else if hov_t > 0.01 {
+            ui.painter().rect_filled(
+                rect,
+                14.0,
+                crate::theme::lerp_color(egui::Color32::TRANSPARENT, c.button_hover, hov_t),
+            );
+        }
+        if enabled {
+            crate::theme::paint_m3_ripple(ui, rect, 15.0, &resp);
+        }
+    } else if enabled && resp.is_pointer_button_down_on() {
         ui.painter().rect_filled(rect, 7.0, c.field_stroke);
     } else if enabled && resp.hovered() {
         ui.painter().rect_filled(rect, 7.0, c.button_hover);
@@ -5419,6 +5491,7 @@ fn start_button_styled(
     primary: bool,
 ) -> bool {
     let c = kit();
+    let m3 = crate::theme::kit_is_material3();
     let w = ui.available_width();
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, 38.0), egui::Sense::click());
     let (fill, ink) = if primary {
@@ -5430,17 +5503,31 @@ fn start_button_styled(
             c.accent
         };
         (f, crate::theme::ink_on_accent(f))
+    } else if m3 {
+        let hov_t =
+            ui.ctx()
+                .animate_bool_with_time(resp.id.with("m3_sbtn_hov"), resp.hovered(), 0.14);
+        let f = if resp.is_pointer_button_down_on() {
+            c.field_stroke
+        } else {
+            crate::theme::lerp_color(c.button, c.button_hover, hov_t)
+        };
+        (f, c.text)
     } else {
         (button_fill(&resp), c.text)
     };
-    ui.painter().rect_filled(rect, 9.0, fill);
-    if !primary {
+    let radius = if m3 { 19.0 } else { 9.0 };
+    ui.painter().rect_filled(rect, radius, fill);
+    if !primary && !m3 {
         ui.painter().rect_stroke(
             rect,
             9.0,
             egui::Stroke::new(1.0_f32, c.sep),
             egui::StrokeKind::Inside,
         );
+    }
+    if m3 {
+        crate::theme::paint_m3_ripple(ui, rect, radius, &resp);
     }
     let mut x = rect.left() + 14.0;
     if let Some(ic) = icon {
@@ -5461,8 +5548,13 @@ fn start_button_styled(
 
 /// Small square glyph button (folder pickers, strip icons).
 pub(crate) fn kit_square_button(ui: &mut egui::Ui, icon: KitIcon) -> egui::Response {
+    let m3 = crate::theme::kit_is_material3();
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(30.0, 28.0), egui::Sense::click());
-    ui.painter().rect_filled(rect, 7.0, button_fill(&resp));
+    let r = if m3 { 14.0 } else { 7.0 };
+    ui.painter().rect_filled(rect, r, button_fill(&resp));
+    if m3 {
+        crate::theme::paint_m3_ripple(ui, rect, r, &resp);
+    }
     draw_kit_icon(ui.painter(), icon, rect.center(), kit().text);
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
@@ -5867,8 +5959,10 @@ impl eframe::App for ScriptCraftApp {
         // the theme (not just dark/light) matters now that several palettes
         // share a brightness class.
         let want = self.settings.theme;
-        if crate::theme::current_theme() != want {
+        let want_design = self.settings.design_language;
+        if crate::theme::current_theme() != want || crate::theme::current_design() != want_design {
             set_kit_theme(want);
+            crate::theme::set_kit_design(want_design);
             apply_theme(ctx);
         }
         #[cfg(target_os = "windows")]
@@ -7831,7 +7925,8 @@ impl ScriptCraftApp {
             .show(ctx, |ui| {
                 ui.spacing_mut().item_spacing = egui::vec2(0.0, 2.0);
                 ui.add_space(8.0);
-                for (tab, name) in [
+                let m3 = crate::theme::kit_is_material3();
+                let tabs = [
                     (SideTab::Start, "Start"),
                     (SideTab::Script, "Script"),
                     (SideTab::Research, "Research"),
@@ -7839,7 +7934,28 @@ impl ScriptCraftApp {
                     (SideTab::Shots, "Shots"),
                     (SideTab::Statistics, "Statistics"),
                     (SideTab::Settings, "Settings"),
-                ] {
+                ];
+                if m3 {
+                    let first_top = ui.cursor().top();
+                    let active_idx = tabs
+                        .iter()
+                        .position(|(t, _)| *t == self.side_tab)
+                        .unwrap_or(0);
+                    let target_y = first_top + active_idx as f32 * 60.0 + 20.0;
+                    let glide_y = ui.ctx().animate_value_with_time(
+                        egui::Id::new("m3_rail_glide_y"),
+                        target_y,
+                        0.22,
+                    );
+                    let stretch = ((target_y - glide_y).abs() * 0.08).min(6.0);
+                    let h = 30.0 + stretch;
+                    let pill = egui::Rect::from_center_size(
+                        egui::pos2(ui.max_rect().center().x, glide_y),
+                        egui::vec2(56.0, h),
+                    );
+                    ui.painter().rect_filled(pill, h * 0.5, kit().accent_soft);
+                }
+                for (tab, name) in tabs {
                     let active = self.side_tab == tab;
                     let resp = rail_item(ui, name, active, |p, center, color| {
                         draw_rail_icon(p, tab, center, color)
@@ -8035,19 +8151,33 @@ impl ScriptCraftApp {
                             } else {
                                 c.sep
                             };
-                            ui.painter().rect_filled(rect, 8.0, bg);
-                            ui.painter().rect_stroke(
-                                rect,
-                                8.0,
-                                egui::Stroke::new(1.0_f32, border),
-                                egui::StrokeKind::Inside,
-                            );
-                            if is_sel {
-                                let bar = egui::Rect::from_min_size(
-                                    egui::pos2(rect.left(), rect.top() + 10.0),
-                                    egui::vec2(3.0, rect.height() - 20.0),
+                            let m3 = crate::theme::kit_is_material3();
+                            if m3 {
+                                ui.painter().rect_filled(rect, 16.0, bg);
+                                if is_sel {
+                                    ui.painter().rect_stroke(
+                                        rect,
+                                        16.0,
+                                        egui::Stroke::new(1.5_f32, c.accent),
+                                        egui::StrokeKind::Inside,
+                                    );
+                                }
+                                crate::theme::paint_m3_ripple(ui, rect, 16.0, &resp);
+                            } else {
+                                ui.painter().rect_filled(rect, 8.0, bg);
+                                ui.painter().rect_stroke(
+                                    rect,
+                                    8.0,
+                                    egui::Stroke::new(1.0_f32, border),
+                                    egui::StrokeKind::Inside,
                                 );
-                                ui.painter().rect_filled(bar, 1.5, c.accent);
+                                if is_sel {
+                                    let bar = egui::Rect::from_min_size(
+                                        egui::pos2(rect.left(), rect.top() + 10.0),
+                                        egui::vec2(3.0, rect.height() - 20.0),
+                                    );
+                                    ui.painter().rect_filled(bar, 1.5, c.accent);
+                                }
                             }
 
                             // Card header row: scene number left, duration right.
@@ -9452,10 +9582,15 @@ impl ScriptCraftApp {
                                         self.open_projects_folder();
                                     }
                                     ui.add_space(32.0);
+                                    let m3 = crate::theme::kit_is_material3();
                                     egui::Frame::new()
                                         .fill(c.surface)
-                                        .stroke(egui::Stroke::new(1.0_f32, c.sep))
-                                        .corner_radius(10.0)
+                                        .stroke(if m3 {
+                                            egui::Stroke::NONE
+                                        } else {
+                                            egui::Stroke::new(1.0_f32, c.sep)
+                                        })
+                                        .corner_radius(if m3 { 16.0 } else { 10.0 })
                                         .inner_margin(egui::Margin::same(16))
                                         .show(ui, |ui| {
                                             ui.set_width(ui.available_width());

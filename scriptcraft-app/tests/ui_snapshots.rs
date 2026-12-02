@@ -992,3 +992,50 @@ fn snap_43_shots_split_view() {
     h.run_steps(2);
     h.snapshot("43_shots_split_view");
 }
+
+/// Material 3 Dark theme on the Script workspace (pill rail, tonal scene rows,
+/// pill format drawer, borderless tonal toolbar controls).
+#[test]
+fn snap_44_material3_dark_script() {
+    use scriptcraft_app::theme::{DesignLanguage, Theme};
+
+    let mut h = Harness::builder()
+        .with_size(egui::Vec2::new(1360.0, 880.0))
+        .build_eframe(|cc| {
+            app::apply_theme(&cc.egui_ctx);
+            app::install_fonts(&cc.egui_ctx);
+            let mut a = ScriptCraftApp::default();
+            assert!(a.open_fixture(), "A95 fixture not found");
+            a.set_theme(Theme::Material3Dark);
+            a.set_design_language(DesignLanguage::Material3);
+            a.goto_tab(SideTab::Script);
+            a
+        });
+    h.run_steps(10);
+    h.snapshot("44_material3_dark_script");
+}
+
+/// Material 3 Light theme on Settings → Writing (pill nav rows + Material 3
+/// animated Switches instead of checkboxes).
+#[test]
+fn snap_45_material3_light_settings() {
+    use egui_kittest::kittest::Queryable;
+    use scriptcraft_app::theme::{DesignLanguage, Theme};
+
+    let mut h = Harness::builder()
+        .with_size(egui::Vec2::new(1360.0, 880.0))
+        .build_eframe(|cc| {
+            app::apply_theme(&cc.egui_ctx);
+            app::install_fonts(&cc.egui_ctx);
+            let mut a = ScriptCraftApp::default();
+            assert!(a.open_fixture(), "A95 fixture not found");
+            a.set_theme(Theme::Material3Light);
+            a.set_design_language(DesignLanguage::Material3);
+            a.goto_tab(SideTab::Settings);
+            a
+        });
+    h.run();
+    h.get_by_label("Writing").click();
+    h.run_steps(25);
+    h.snapshot("45_material3_light_settings");
+}

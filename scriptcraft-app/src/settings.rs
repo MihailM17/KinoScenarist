@@ -6,7 +6,7 @@
 use egui::{Context, Ui};
 
 use crate::app::{kit_section, kit_square_button, start_button, start_button_primary, KitIcon};
-use crate::theme::{kit, Theme, ThemeGroup};
+use crate::theme::{kit, DesignLanguage, Theme, ThemeGroup};
 
 /// Selected page in Settings. Pages group by the kind of decision: about the
 /// app, about how the page looks, about how writing behaves, about words, and
@@ -72,6 +72,11 @@ const SETTINGS_INDEX: &[SettingEntry] = &[
         page: SettingsPage::Appearance,
         title: "Theme",
         keywords: "colour color palette dark light appearance",
+    },
+    SettingEntry {
+        page: SettingsPage::Appearance,
+        title: "Design",
+        keywords: "design language material 3 default style shapes pills motion animations",
     },
     SettingEntry {
         page: SettingsPage::Appearance,
@@ -283,6 +288,8 @@ pub struct AppSettings {
     pub backups: bool,
     pub backups_dir: String,
     pub theme: Theme,
+    /// UI design language (`Default` or `Material3`), independent of `theme`.
+    pub design_language: DesignLanguage,
     /// Face used for the page (editor and exported PDF).
     pub script_face: ScriptFace,
     /// Paper size and template metrics for the editor and PDF export.
@@ -325,6 +332,7 @@ impl Default for AppSettings {
             backups: true,
             backups_dir: crate::app::default_backups_dir(),
             theme: Theme::Midnight,
+            design_language: DesignLanguage::Default,
             script_face: ScriptFace::default(),
             page_size: scriptcraft_core::editing::PageSize::A4,
             paper_mono: false,
@@ -407,6 +415,10 @@ impl AppSettings {
                         s.theme = Theme::from_key(v).unwrap_or(s.theme);
                         theme_seen = true;
                     }
+                    "design_language" => {
+                        s.design_language =
+                            DesignLanguage::from_key(v).unwrap_or(s.design_language);
+                    }
                     // Pre-theme-picker setting: 1 = Midnight, 0 = Light.
                     "dark_mode" if !theme_seen => {
                         s.theme = if v == "1" {
@@ -426,7 +438,7 @@ impl AppSettings {
     pub fn save(&self) {
         let _ = std::fs::create_dir_all(crate::app::config_dir());
         let text = format!(
-            "autosave={}\nautosave_minutes={}\nbackups={}\nbackups_dir={}\ntheme={}\n\
+            "autosave={}\nautosave_minutes={}\nbackups={}\nbackups_dir={}\ntheme={}\ndesign_language={}\n\
              script_face={}\npage_size={}\npaper_mono={}\nshow_scene_numbers={}\nhighlight_current_line={}\nbold_character_cues={}\nauto_contd={}\ncapitalize_first_word={}\n\
              correct_double_capitals={}\nreplace_three_dots={}\nsmart_quotes={}\nnavigator_preview={}\n\
              navigator_show_numbers={}\nspellcheck={}\nspell_language={}\nspell_ignore_caps={}\n",
@@ -435,6 +447,7 @@ impl AppSettings {
             self.backups as u8,
             self.backups_dir,
             self.theme.key(),
+            self.design_language.key(),
             self.script_face.key(),
             self.page_size.key(),
             self.paper_mono as u8,
@@ -589,9 +602,22 @@ fn settings_search_field(ui: &mut Ui, query: &mut String) {
 
 /// One search hit: the row title over the page that holds it.
 fn settings_result_row(ui: &mut Ui, entry: &SettingEntry) -> egui::Response {
+    let m3 = crate::theme::kit_is_material3();
     let (rect, resp) =
         ui.allocate_exact_size(egui::vec2(ui.available_width(), 40.0), egui::Sense::click());
-    if resp.hovered() {
+    if m3 {
+        let hov_t =
+            ui.ctx()
+                .animate_bool_with_time(resp.id.with("m3_sres_hov"), resp.hovered(), 0.14);
+        if hov_t > 0.01 {
+            ui.painter().rect_filled(
+                rect,
+                16.0,
+                crate::theme::lerp_color(egui::Color32::TRANSPARENT, kit().hover_light, hov_t),
+            );
+        }
+        crate::theme::paint_m3_ripple(ui, rect, 16.0, &resp);
+    } else if resp.hovered() {
         ui.painter().rect_filled(rect, 6.0, kit().hover_light);
     }
     ui.painter().text(
@@ -615,15 +641,34 @@ fn settings_result_row(ui: &mut Ui, entry: &SettingEntry) -> egui::Response {
 
 /// Left-hand page row in Settings, mirroring KIT's preferences list.
 fn settings_nav_row(ui: &mut Ui, label: &str, selected: bool) -> egui::Response {
+    let m3 = crate::theme::kit_is_material3();
     let (rect, resp) =
         ui.allocate_exact_size(egui::vec2(ui.available_width(), 32.0), egui::Sense::click());
-    if selected {
+    if m3 {
+        let sel_t = crate::theme::m3_ease_out(ui.ctx().animate_bool_with_time(
+            resp.id.with("m3_snav_sel"),
+            selected,
+            0.22,
+        ));
+        let hov_t = ui.ctx().animate_bool_with_time(
+            resp.id.with("m3_snav_hov"),
+            resp.hovered() && !selected,
+            0.14,
+        );
+        let base_bg =
+            crate::theme::lerp_color(egui::Color32::TRANSPARENT, kit().hover_light, hov_t);
+        let bg = crate::theme::lerp_color(base_bg, kit().accent_soft, sel_t);
+        if bg != egui::Color32::TRANSPARENT {
+            ui.painter().rect_filled(rect, 16.0, bg);
+        }
+        crate::theme::paint_m3_ripple(ui, rect, 16.0, &resp);
+    } else if selected {
         ui.painter().rect_filled(rect, 6.0, kit().accent_soft);
     } else if resp.hovered() {
         ui.painter().rect_filled(rect, 6.0, kit().hover_light);
     }
     ui.painter().text(
-        egui::pos2(rect.left() + 12.0, rect.center().y),
+        egui::pos2(rect.left() + if m3 { 14.0 } else { 12.0 }, rect.center().y),
         egui::Align2::LEFT_CENTER,
         label,
         egui::FontId::proportional(13.0),
@@ -641,14 +686,32 @@ fn settings_nav_row(ui: &mut Ui, label: &str, selected: bool) -> egui::Response 
     resp
 }
 
+/// Settings boolean toggle: animated Material 3 Switch when M3 is active,
+/// classic checkbox on every other theme.
+fn settings_checkbox(ui: &mut Ui, on: &mut bool, label: &str) -> egui::Response {
+    if crate::theme::kit_is_material3() {
+        crate::theme::paint_m3_switch(ui, on, label)
+    } else {
+        ui.checkbox(on, label)
+    }
+}
+
 /// Text fields get the same recessed look on every page.
 fn field_visuals(ui: &Ui) -> egui::Visuals {
     let mut v = ui.visuals().clone();
-    v.extreme_bg_color = kit().field_stroke;
-    v.widgets.inactive.weak_bg_fill = kit().field_stroke;
-    v.widgets.hovered.weak_bg_fill = kit().hover_light;
-    v.widgets.inactive.bg_stroke = egui::Stroke::new(1.0_f32, kit().sep);
-    v.widgets.hovered.bg_stroke = egui::Stroke::new(1.0_f32, kit().sep);
+    if crate::theme::kit_is_material3() {
+        v.extreme_bg_color = kit().button;
+        v.widgets.inactive.weak_bg_fill = kit().button;
+        v.widgets.hovered.weak_bg_fill = kit().button_hover;
+        v.widgets.inactive.bg_stroke = egui::Stroke::NONE;
+        v.widgets.hovered.bg_stroke = egui::Stroke::NONE;
+    } else {
+        v.extreme_bg_color = kit().field_stroke;
+        v.widgets.inactive.weak_bg_fill = kit().field_stroke;
+        v.widgets.hovered.weak_bg_fill = kit().hover_light;
+        v.widgets.inactive.bg_stroke = egui::Stroke::new(1.0_f32, kit().sep);
+        v.widgets.hovered.bg_stroke = egui::Stroke::new(1.0_f32, kit().sep);
+    }
     v
 }
 
@@ -814,20 +877,72 @@ fn settings_appearance(ui: &mut Ui, settings: &mut AppSettings) -> (bool, bool, 
             });
     });
     ui.add_space(8.0);
+    ui.horizontal(|ui| {
+        ui.add_space(16.0);
+        ui.label("Design:");
+        ui.add_space(6.0);
+        let m3 = crate::theme::kit_is_material3();
+        egui::Frame::new()
+            .fill(if m3 { kit().button } else { kit().base })
+            .stroke(if m3 {
+                egui::Stroke::NONE
+            } else {
+                egui::Stroke::new(1.0_f32, kit().stroke)
+            })
+            .corner_radius(egui::CornerRadius::same(if m3 { 14 } else { 7 }))
+            .inner_margin(egui::Margin::same(if m3 { 3 } else { 2 }))
+            .show(ui, |ui| {
+                ui.spacing_mut().item_spacing.x = 2.0;
+                for design in DesignLanguage::ALL {
+                    let active = settings.design_language == design;
+                    let btn = egui::Button::new(
+                        egui::RichText::new(design.label())
+                            .size(12.0)
+                            .color(if active {
+                                kit().accent_text
+                            } else {
+                                kit().disabled_text
+                            })
+                            .strong(),
+                    )
+                    .fill(if active {
+                        kit().accent_soft
+                    } else {
+                        egui::Color32::TRANSPARENT
+                    })
+                    .stroke(egui::Stroke::NONE)
+                    .corner_radius(egui::CornerRadius::same(if m3 { 12 } else { 5 }))
+                    .min_size(egui::vec2(88.0, 24.0));
+                    let r = ui.add(btn).on_hover_cursor(egui::CursorIcon::PointingHand);
+                    crate::theme::paint_m3_ripple(ui, r.rect, 12.0, &r);
+                    if r.clicked() && !active {
+                        settings.design_language = design;
+                        changed = true;
+                    }
+                }
+            });
+        ui.add_space(8.0);
+        ui.label(
+            egui::RichText::new("Works with any color theme.")
+                .size(11.0)
+                .color(kit().disabled_text),
+        );
+    });
+    ui.add_space(8.0);
     // Right under the theme it modifies: the page can drop to white paper and
     // black ink while the palette above keeps the rest of the app themed.
     ui.horizontal(|ui| {
         ui.add_space(16.0);
-        changed |= ui
-            .checkbox(
-                &mut settings.paper_mono,
-                "Monochrome paper (white page, black ink)",
-            )
-            .on_hover_text(
-                "Keep the page white with black text whatever the theme does. Panels, \
-                 menus and toolbars keep the theme; revision marks stay coloured.",
-            )
-            .changed();
+        changed |= settings_checkbox(
+            ui,
+            &mut settings.paper_mono,
+            "Monochrome paper (white page, black ink)",
+        )
+        .on_hover_text(
+            "Keep the page white with black text whatever the theme does. Panels, \
+             menus and toolbars keep the theme; revision marks stay coloured.",
+        )
+        .changed();
     });
 
     ui.add_space(20.0);
@@ -931,106 +1046,110 @@ fn settings_writing(ui: &mut Ui, settings: &mut AppSettings) -> (bool, bool, boo
     kit_section(ui, "View");
     ui.horizontal(|ui| {
         ui.add_space(16.0);
-        changed |= ui
-            .checkbox(&mut settings.show_scene_numbers, "Show scene numbers")
+        changed |= settings_checkbox(ui, &mut settings.show_scene_numbers, "Show scene numbers")
             .on_hover_text("Show the scene number in the page margin while editing.")
             .changed();
     });
     ui.add_space(8.0);
     ui.horizontal(|ui| {
         ui.add_space(16.0);
-        changed |= ui
-            .checkbox(
-                &mut settings.highlight_current_line,
-                "Highlight current line",
-            )
-            .on_hover_text("Tint the line holding the caret, like KIT's editor.")
-            .changed();
+        changed |= settings_checkbox(
+            ui,
+            &mut settings.highlight_current_line,
+            "Highlight current line",
+        )
+        .on_hover_text("Tint the line holding the caret, like KIT's editor.")
+        .changed();
     });
     ui.add_space(8.0);
     ui.horizontal(|ui| {
         ui.add_space(16.0);
-        changed |= ui
-            .checkbox(
-                &mut settings.bold_character_cues,
-                "Bold character names (speaking parts)",
-            )
-            .on_hover_text(
-                "Automatically bold character cues above dialogue in the editor and PDF, without bolding mentions in Action.",
-            )
-            .changed();
+        changed |= settings_checkbox(
+            ui,
+            &mut settings.bold_character_cues,
+            "Bold character names (speaking parts)",
+        )
+        .on_hover_text(
+            "Automatically bold character cues above dialogue in the editor and PDF, without bolding mentions in Action.",
+        )
+        .changed();
     });
     ui.add_space(8.0);
     ui.horizontal(|ui| {
         ui.add_space(16.0);
-        changed |= ui
-            .checkbox(
-                &mut settings.auto_contd,
-                "Automatic (CONT'D) for continued dialogue",
-            )
-            .on_hover_text(
-                "Automatically shows (CONT'D) in the editor, Shots view, and PDF when the same character speaks again after action in the same scene.",
-            )
-            .changed();
+        changed |= settings_checkbox(
+            ui,
+            &mut settings.auto_contd,
+            "Automatic (CONT'D) for continued dialogue",
+        )
+        .on_hover_text(
+            "Automatically shows (CONT'D) in the editor, Shots view, and PDF when the same character speaks again after action in the same scene.",
+        )
+        .changed();
     });
 
     ui.add_space(20.0);
     kit_section(ui, "Scene list");
     ui.horizontal(|ui| {
         ui.add_space(16.0);
-        changed |= ui
-            .checkbox(
-                &mut settings.navigator_show_numbers,
-                "Number scenes in the list",
-            )
-            .on_hover_text("Show each scene's number in the navigator.")
-            .changed();
+        changed |= settings_checkbox(
+            ui,
+            &mut settings.navigator_show_numbers,
+            "Number scenes in the list",
+        )
+        .on_hover_text("Show each scene's number in the navigator.")
+        .changed();
     });
     ui.add_space(8.0);
     ui.horizontal(|ui| {
         ui.add_space(16.0);
-        changed |= ui
-            .checkbox(&mut settings.navigator_preview, "Show scene description")
-            .on_hover_text("The first action line under each heading.")
-            .changed();
+        changed |= settings_checkbox(
+            ui,
+            &mut settings.navigator_preview,
+            "Show scene description",
+        )
+        .on_hover_text("The first action line under each heading.")
+        .changed();
     });
 
     ui.add_space(20.0);
     kit_section(ui, "Automatic corrections");
     ui.horizontal(|ui| {
         ui.add_space(16.0);
-        changed |= ui
-            .checkbox(&mut settings.capitalize_first_word, "Capitalize first word")
-            .on_hover_text("Uppercase the first letter typed at the start of a sentence.")
-            .changed();
+        changed |= settings_checkbox(
+            ui,
+            &mut settings.capitalize_first_word,
+            "Capitalize first word",
+        )
+        .on_hover_text("Uppercase the first letter typed at the start of a sentence.")
+        .changed();
     });
     ui.add_space(8.0);
     ui.horizontal(|ui| {
         ui.add_space(16.0);
-        changed |= ui
-            .checkbox(
-                &mut settings.correct_double_capitals,
-                "Correct DOuble CApitals",
-            )
-            .on_hover_text("Fix a second capital in a word: DOuble becomes Double.")
-            .changed();
+        changed |= settings_checkbox(
+            ui,
+            &mut settings.correct_double_capitals,
+            "Correct DOuble CApitals",
+        )
+        .on_hover_text("Fix a second capital in a word: DOuble becomes Double.")
+        .changed();
     });
     ui.add_space(8.0);
     ui.horizontal(|ui| {
         ui.add_space(16.0);
-        changed |= ui
-            .checkbox(
-                &mut settings.replace_three_dots,
-                "Replace three dots with …",
-            )
-            .on_hover_text("Typing ... inserts the single ellipsis character.")
-            .changed();
+        changed |= settings_checkbox(
+            ui,
+            &mut settings.replace_three_dots,
+            "Replace three dots with …",
+        )
+        .on_hover_text("Typing ... inserts the single ellipsis character.")
+        .changed();
     });
     ui.add_space(8.0);
     ui.horizontal(|ui| {
         ui.add_space(16.0);
-        changed |= ui
-            .checkbox(&mut settings.smart_quotes, "Smart quotes")
+        changed |= settings_checkbox(ui, &mut settings.smart_quotes, "Smart quotes")
             .on_hover_text("Straight quotes become typographic quotes and apostrophes.")
             .changed();
     });
@@ -1050,8 +1169,7 @@ fn settings_spelling(ui: &mut Ui, settings: &mut AppSettings) -> (bool, bool, bo
     let mut changed = false;
     ui.horizontal(|ui| {
         ui.add_space(16.0);
-        changed |= ui
-            .checkbox(&mut settings.spellcheck, "Check spelling as you type")
+        changed |= settings_checkbox(ui, &mut settings.spellcheck, "Check spelling as you type")
             .on_hover_text(
                 "Underlines words the dictionary doesn't know. Right-click one for suggestions.",
             )
@@ -1083,10 +1201,12 @@ fn settings_spelling(ui: &mut Ui, settings: &mut AppSettings) -> (bool, bool, bo
     ui.horizontal(|ui| {
         ui.add_space(16.0);
         ui.add_enabled_ui(settings.spellcheck, |ui| {
-            changed |= ui
-                .checkbox(&mut settings.spell_ignore_caps, "Ignore ALL-CAPS words")
-                .on_hover_text("Scene headings, character cues and sound effects are not prose.")
-                .changed();
+            changed |=
+                settings_checkbox(ui, &mut settings.spell_ignore_caps, "Ignore ALL-CAPS words")
+                    .on_hover_text(
+                        "Scene headings, character cues and sound effects are not prose.",
+                    )
+                    .changed();
         });
     });
     if settings.spellcheck {
@@ -1109,7 +1229,7 @@ fn settings_saving(ui: &mut Ui, settings: &mut AppSettings) -> (bool, bool, bool
     kit_section(ui, "Autosave");
     ui.horizontal(|ui| {
         ui.add_space(16.0);
-        let r = ui.checkbox(&mut settings.autosave, "Automatically Save Every");
+        let r = settings_checkbox(ui, &mut settings.autosave, "Automatically Save Every");
         changed |= r.changed();
         ui.add_space(6.0);
         changed |= ui
@@ -1135,7 +1255,7 @@ fn settings_saving(ui: &mut Ui, settings: &mut AppSettings) -> (bool, bool, bool
     kit_section(ui, "Backups");
     ui.horizontal(|ui| {
         ui.add_space(16.0);
-        let r = ui.checkbox(&mut settings.backups, "Save Backups");
+        let r = settings_checkbox(ui, &mut settings.backups, "Save Backups");
         changed |= r.changed();
         r.on_hover_text("Timestamped copies are written here on every save.");
         ui.add_space(6.0);

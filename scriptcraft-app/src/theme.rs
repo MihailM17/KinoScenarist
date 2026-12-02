@@ -1177,6 +1177,72 @@ pub const KIT_PAPER_RUST: KitColors = KitColors {
     spell_error: hex(0xC62F2F),
 };
 
+/// Material 3 Dark: Google Material Design 3 baseline tonal surfaces with
+/// lavender-violet primary accents, pill chrome, and smooth motion.
+pub const KIT_MATERIAL3_DARK: KitColors = KitColors {
+    window: hex(0x1D1B20),
+    list_bg: hex(0x1D1B20),
+    desk: hex(0x0F0D13),
+    page: hex(0x1B1920),
+    page_edge: hex(0x383540),
+    start_tab_active: hex(0x211F26),
+    rail: hex(0x141218),
+    text: hex(0xE6E0E9),
+    button: hex(0x2B2930),
+    button_hover: hex(0x36343B),
+    base: hex(0x27252D),
+    faint: hex(0x24222A),
+    accent: hex(0xD0BCFF),
+    disabled_text: hex(0xB6AFC0),
+    stroke: hex(0x36343B),
+    sep: hex(0x302E36),
+    module_bg: hex(0x211F26),
+    strip: hex(0x211F26),
+    field_stroke: hex(0x49454F),
+    hover_light: hex(0x2A2831),
+    elt_bg: hex(0x24222A),
+    elt_stroke: hex(0x383540),
+    heading_text: hex(0xF5EFF7),
+    surface: hex(0x211F26),
+    // M3 Secondary/Primary Container tonal pill (#4F378B over dark surface).
+    accent_soft: Color32::from_rgba_premultiplied(51, 35, 90, 165),
+    accent_text: hex(0xEADDFF),
+    spell_error: hex(0xF2B8B5),
+};
+
+/// Material 3 Light: Google Material Design 3 light tonal surfaces with
+/// deep violet primary containers, pill chrome, and smooth motion.
+pub const KIT_MATERIAL3_LIGHT: KitColors = KitColors {
+    window: hex(0xFEF7FF),
+    list_bg: hex(0xFEF7FF),
+    desk: hex(0xE6E0E9),
+    page: hex(0xFFFFFF),
+    page_edge: hex(0xCAC4D0),
+    start_tab_active: hex(0xFFFFFF),
+    rail: hex(0xF3EDF7),
+    text: hex(0x1D1B20),
+    button: hex(0xECE6F0),
+    button_hover: hex(0xE2DBE8),
+    base: hex(0xFFFFFF),
+    faint: hex(0xF3EDF7),
+    accent: hex(0x6750A4),
+    disabled_text: hex(0x49454F),
+    stroke: hex(0xCAC4D0),
+    sep: hex(0xE2DCE8),
+    module_bg: hex(0xF7F2FA),
+    strip: hex(0xF3EDF7),
+    field_stroke: hex(0x79747E),
+    hover_light: hex(0xECE6F0),
+    elt_bg: hex(0xF3EDF7),
+    elt_stroke: hex(0xCAC4D0),
+    heading_text: hex(0x141218),
+    surface: hex(0xF7F2FA),
+    // M3 Secondary Container (#E8DEF8 tonal tint over light surface).
+    accent_soft: Color32::from_rgba_premultiplied(18, 14, 30, 46),
+    accent_text: hex(0x21005D),
+    spell_error: hex(0xB3261E),
+};
+
 /// User-selectable theme. Persisted by name in `settings.conf`; the old
 /// `dark_mode` setting is still honoured as a fallback.
 ///
@@ -1197,6 +1263,8 @@ pub enum Theme {
     VelvetCurtain,
     RedLight,
     PaperAndRust,
+    Material3Dark,
+    Material3Light,
     Catppuccin,
     CatppuccinLatte,
     Ethereal,
@@ -1222,20 +1290,64 @@ pub enum Theme {
     White,
 }
 
+/// UI design language: independent of the color palette (`Theme`).
+///
+/// `Default` preserves the classic Kino Scenarist studio chrome; `Material3`
+/// layers Material Design 3 pill shapes, tonal surfaces, animated switches,
+/// expanding nav-rail pills, and rounded click ripples on top of *any* theme.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DesignLanguage {
+    #[default]
+    Default,
+    Material3,
+}
+
+impl DesignLanguage {
+    pub const ALL: [DesignLanguage; 2] = [DesignLanguage::Default, DesignLanguage::Material3];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            DesignLanguage::Default => "Default",
+            DesignLanguage::Material3 => "Material 3",
+        }
+    }
+
+    pub fn key(self) -> &'static str {
+        match self {
+            DesignLanguage::Default => "default",
+            DesignLanguage::Material3 => "material-3",
+        }
+    }
+
+    pub fn from_key(key: &str) -> Option<Self> {
+        match key.trim() {
+            "default" | "classic" => Some(Self::Default),
+            "material-3" | "material3" | "m3" => Some(Self::Material3),
+            _ => None,
+        }
+    }
+}
+
 /// Family a theme belongs to. The Settings dropdown renders a heading per
 /// group, so a long list stays navigable.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ThemeGroup {
     ScriptCraft,
+    Material3,
     Omarchy,
 }
 
 impl ThemeGroup {
-    pub const ALL: [ThemeGroup; 2] = [ThemeGroup::ScriptCraft, ThemeGroup::Omarchy];
+    pub const ALL: [ThemeGroup; 3] = [
+        ThemeGroup::ScriptCraft,
+        ThemeGroup::Material3,
+        ThemeGroup::Omarchy,
+    ];
 
     pub fn label(self) -> &'static str {
         match self {
             ThemeGroup::ScriptCraft => "Kino Scenarist",
+            ThemeGroup::Material3 => "Material 3",
             ThemeGroup::Omarchy => "Omarchy",
         }
     }
@@ -1244,6 +1356,7 @@ impl ThemeGroup {
     pub fn themes(self) -> &'static [Theme] {
         match self {
             ThemeGroup::ScriptCraft => &Theme::SCRIPT,
+            ThemeGroup::Material3 => &Theme::MATERIAL3,
             ThemeGroup::Omarchy => &Theme::OMARCHY,
         }
     }
@@ -1266,6 +1379,10 @@ impl Theme {
         Theme::RedLight,
         Theme::PaperAndRust,
     ];
+
+    /// Material Design 3 palettes with theme-scoped pill chrome, tonal
+    /// surfaces, and smooth motion.
+    pub const MATERIAL3: [Theme; 2] = [Theme::Material3Dark, Theme::Material3Light];
 
     /// The 23 base themes Omarchy ships in `themes/` (basecamp/omarchy).
     /// Palettes are imported rather than approximated; the order is the
@@ -1296,7 +1413,7 @@ impl Theme {
         Theme::White,
     ];
 
-    pub const ALL: [Theme; 35] = [
+    pub const ALL: [Theme; 37] = [
         Theme::Midnight,
         Theme::Light,
         Theme::Sepia,
@@ -1309,6 +1426,8 @@ impl Theme {
         Theme::VelvetCurtain,
         Theme::RedLight,
         Theme::PaperAndRust,
+        Theme::Material3Dark,
+        Theme::Material3Light,
         Theme::Catppuccin,
         Theme::CatppuccinLatte,
         Theme::Ethereal,
@@ -1338,9 +1457,17 @@ impl Theme {
     pub fn group(self) -> ThemeGroup {
         if Self::SCRIPT.contains(&self) {
             ThemeGroup::ScriptCraft
+        } else if Self::MATERIAL3.contains(&self) {
+            ThemeGroup::Material3
         } else {
             ThemeGroup::Omarchy
         }
+    }
+
+    /// True for the Material Design 3 themes, which opt into M3 tonal shapes,
+    /// pill chrome, and smooth motion without altering any other theme.
+    pub fn is_material3(self) -> bool {
+        matches!(self, Theme::Material3Dark | Theme::Material3Light)
     }
 
     pub fn label(self) -> &'static str {
@@ -1357,6 +1484,8 @@ impl Theme {
             Theme::VelvetCurtain => "Velvet Curtain",
             Theme::RedLight => "Red Light",
             Theme::PaperAndRust => "Paper and Rust",
+            Theme::Material3Dark => "Material 3 Dark",
+            Theme::Material3Light => "Material 3 Light",
             Theme::Catppuccin => "Catppuccin",
             Theme::CatppuccinLatte => "Catppuccin Latte",
             Theme::Ethereal => "Ethereal",
@@ -1398,6 +1527,8 @@ impl Theme {
             Theme::VelvetCurtain => "velvet-curtain",
             Theme::RedLight => "red-light",
             Theme::PaperAndRust => "paper-and-rust",
+            Theme::Material3Dark => "material-3-dark",
+            Theme::Material3Light => "material-3-light",
             Theme::Catppuccin => "catppuccin",
             Theme::CatppuccinLatte => "catppuccin-latte",
             Theme::Ethereal => "ethereal",
@@ -1445,6 +1576,8 @@ impl Theme {
             Theme::VelvetCurtain => &KIT_VELVET_CURTAIN,
             Theme::RedLight => &KIT_REDLIGHT,
             Theme::PaperAndRust => &KIT_PAPER_RUST,
+            Theme::Material3Dark => &KIT_MATERIAL3_DARK,
+            Theme::Material3Light => &KIT_MATERIAL3_LIGHT,
             Theme::Catppuccin => &KIT_CATPPUCCIN,
             Theme::CatppuccinLatte => &KIT_CATPPUCCIN_LATTE,
             Theme::Ethereal => &KIT_ETHEREAL,
@@ -1480,6 +1613,7 @@ impl Theme {
                 | Theme::Sepia
                 | Theme::KitScenarist
                 | Theme::PaperAndRust
+                | Theme::Material3Light
                 | Theme::CatppuccinLatte
                 | Theme::FlexokiLight
                 | Theme::Lupine
@@ -1492,6 +1626,8 @@ impl Theme {
 thread_local! {
     static KIT_PAL: std::cell::Cell<KitColors> = const { std::cell::Cell::new(KIT_MIDNIGHT) };
     static KIT_THEME: std::cell::Cell<Theme> = const { std::cell::Cell::new(Theme::Midnight) };
+    static KIT_DESIGN: std::cell::Cell<DesignLanguage> =
+        const { std::cell::Cell::new(DesignLanguage::Default) };
 }
 
 /// Industry-standard revision colour. Never themed: a blue revision is blue
@@ -1533,14 +1669,29 @@ pub fn current_theme() -> Theme {
     KIT_THEME.with(|c| c.get())
 }
 
+/// Active UI design language (`Default` or `Material3`).
+pub fn current_design() -> DesignLanguage {
+    KIT_DESIGN.with(|d| d.get())
+}
+
 pub fn kit_is_light() -> bool {
     current_theme().is_light()
+}
+
+/// True when the Material Design 3 design language is active.
+pub fn kit_is_material3() -> bool {
+    current_design() == DesignLanguage::Material3
 }
 
 /// Switch the palette; the caller re-applies the style via [`apply_theme`].
 pub fn set_kit_theme(theme: Theme) {
     KIT_THEME.with(|c| c.set(theme));
     KIT_PAL.with(|p| p.set(*theme.palette()));
+}
+
+/// Switch the UI design language; the caller re-applies the style via [`apply_theme`].
+pub fn set_kit_design(design: DesignLanguage) {
+    KIT_DESIGN.with(|d| d.set(design));
 }
 
 /// Global egui visuals for the active palette.
@@ -1610,6 +1761,41 @@ pub fn kit_visuals() -> egui::Visuals {
     v.widgets.active.bg_stroke = Stroke::new(1.0_f32, c.accent);
     v.widgets.open.bg_fill = c.button_hover;
     v.widgets.open.weak_bg_fill = c.button_hover;
+
+    if kit_is_material3() {
+        // Material Design 3: tonal elevation, pill controls, large rounded
+        // dialogs (28dp) and menus (16dp), softer ambient elevation shadows.
+        v.window_stroke = Stroke::NONE;
+        v.window_corner_radius = CornerRadius::same(28);
+        v.menu_corner_radius = CornerRadius::same(16);
+        let m3_shadow_a = if light { 28 } else { 96 };
+        v.window_shadow = Shadow {
+            offset: [0, 8],
+            blur: 32,
+            spread: 2,
+            color: Color32::from_black_alpha(m3_shadow_a),
+        };
+        v.popup_shadow = Shadow {
+            offset: [0, 4],
+            blur: 18,
+            spread: 1,
+            color: Color32::from_black_alpha(m3_shadow_a),
+        };
+        let pill = CornerRadius::same(20);
+        for w in [
+            &mut v.widgets.noninteractive,
+            &mut v.widgets.inactive,
+            &mut v.widgets.hovered,
+            &mut v.widgets.active,
+            &mut v.widgets.open,
+        ] {
+            w.corner_radius = pill;
+        }
+        v.widgets.inactive.bg_stroke = Stroke::NONE;
+        v.widgets.hovered.bg_stroke = Stroke::NONE;
+        v.widgets.open.bg_stroke = Stroke::NONE;
+        v.widgets.active.bg_stroke = Stroke::new(1.5_f32, c.accent);
+    }
     v
 }
 
@@ -1619,6 +1805,7 @@ pub fn kit_visuals() -> egui::Visuals {
 /// grid depends on it.
 pub fn apply_theme(ctx: &egui::Context) {
     let visuals = kit_visuals();
+    let m3 = kit_is_material3();
     // egui keeps one style per brightness and picks it from
     // `theme_preference`, which defaults to following the OS. Styling only the
     // active slot left the other one as stock egui: on a light-mode Windows
@@ -1632,10 +1819,19 @@ pub fn apply_theme(ctx: &egui::Context) {
     });
     ctx.set_visuals(visuals);
     ctx.style_mut(|s| {
-        s.spacing.button_padding = egui::vec2(10.0, 5.0);
-        s.spacing.window_margin = Margin::same(16);
-        s.spacing.menu_margin = Margin::same(6);
-        s.spacing.indent = 18.0;
+        if m3 {
+            s.spacing.button_padding = egui::vec2(14.0, 6.0);
+            s.spacing.window_margin = Margin::same(20);
+            s.spacing.menu_margin = Margin::same(8);
+            s.spacing.indent = 20.0;
+            s.animation_time = 0.22;
+        } else {
+            s.spacing.button_padding = egui::vec2(10.0, 5.0);
+            s.spacing.window_margin = Margin::same(16);
+            s.spacing.menu_margin = Margin::same(6);
+            s.spacing.indent = 18.0;
+            s.animation_time = 1.0 / 12.0;
+        }
         if let Some(f) = s.text_styles.get_mut(&egui::TextStyle::Heading) {
             f.size = 22.0;
         }
@@ -1767,6 +1963,348 @@ pub fn status_dot(painter: &Painter, center: Pos2, color: Color32) {
     painter.circle_filled(center, 3.5, color);
 }
 
+// ---- Material 3 motion & controls -------------------------------------------
+
+/// Material 3 emphasized decelerate curve (`1 - (1 - t)^3`).
+pub fn m3_ease_out(t: f32) -> f32 {
+    let u = 1.0 - t.clamp(0.0, 1.0);
+    1.0 - u * u * u
+}
+
+/// Linear channel interpolation between two premultiplied or opaque colors.
+pub fn lerp_color(a: Color32, b: Color32, t: f32) -> Color32 {
+    let t = t.clamp(0.0, 1.0);
+    let mix = |x: u8, y: u8| ((x as f32) + ((y as f32) - (x as f32)) * t).round() as u8;
+    Color32::from_rgba_premultiplied(
+        mix(a.r(), b.r()),
+        mix(a.g(), b.g()),
+        mix(a.b(), b.b()),
+        mix(a.a(), b.a()),
+    )
+}
+
+#[derive(Clone, Copy)]
+struct M3RippleState {
+    origin: Pos2,
+    start_time: f64,
+    released_at: Option<f64>,
+}
+
+/// Clamp `pt` strictly inside a rounded rectangle `(rect, r)` so radial rays
+/// from it always intersect the boundary at non-negative distance.
+fn clamp_into_rounded_rect(pt: Pos2, rect: Rect, r: f32) -> Pos2 {
+    let r = r.clamp(0.0, rect.width().min(rect.height()) * 0.5);
+    let min_x = (rect.min.x + r).min(rect.center().x);
+    let max_x = (rect.max.x - r).max(rect.center().x);
+    let min_y = (rect.min.y + r).min(rect.center().y);
+    let max_y = (rect.max.y - r).max(rect.center().y);
+    let cx = pt.x.clamp(min_x, max_x);
+    let cy = pt.y.clamp(min_y, max_y);
+    let mut dx = pt.x - cx;
+    let mut dy = pt.y - cy;
+    let dist = dx.hypot(dy);
+    let max_r = (r - 0.25).max(0.0);
+    if dist > max_r && dist > 1e-6 {
+        let s = max_r / dist;
+        dx *= s;
+        dy *= s;
+    }
+    Pos2::new(
+        (cx + dx).clamp(rect.min.x, rect.max.x),
+        (cy + dy).clamp(rect.min.y, rect.max.y),
+    )
+}
+
+/// Exact distance from an interior `origin` along unit direction `(dx, dy)` to
+/// the boundary of a rounded rectangle `(rect, r)`.
+fn ray_distance_to_rounded_rect(origin: Pos2, dx: f32, dy: f32, rect: Rect, r: f32) -> f32 {
+    let tx = if dx > 1e-6 {
+        (rect.max.x - origin.x) / dx
+    } else if dx < -1e-6 {
+        (rect.min.x - origin.x) / dx
+    } else {
+        f32::INFINITY
+    };
+    let ty = if dy > 1e-6 {
+        (rect.max.y - origin.y) / dy
+    } else if dy < -1e-6 {
+        (rect.min.y - origin.y) / dy
+    } else {
+        f32::INFINITY
+    };
+    let t_box = tx.min(ty).max(0.0);
+    if r <= 0.0 || !t_box.is_finite() {
+        return t_box;
+    }
+    let hit_x = origin.x + dx * t_box;
+    let hit_y = origin.y + dy * t_box;
+    let core_min_x = (rect.min.x + r).min(rect.center().x);
+    let core_max_x = (rect.max.x - r).max(rect.center().x);
+    let core_min_y = (rect.min.y + r).min(rect.center().y);
+    let core_max_y = (rect.max.y - r).max(rect.center().y);
+    let cx = if hit_x < core_min_x {
+        Some(core_min_x)
+    } else if hit_x > core_max_x {
+        Some(core_max_x)
+    } else {
+        None
+    };
+    let cy = if hit_y < core_min_y {
+        Some(core_min_y)
+    } else if hit_y > core_max_y {
+        Some(core_max_y)
+    } else {
+        None
+    };
+    if let (Some(ccx), Some(ccy)) = (cx, cy) {
+        let ox = origin.x - ccx;
+        let oy = origin.y - ccy;
+        let b = ox * dx + oy * dy;
+        let c = ox * ox + oy * oy - r * r;
+        let disc = (b * b - c).max(0.0);
+        let t_arc = (-b + disc.sqrt()).max(0.0);
+        t_box.min(t_arc)
+    } else {
+        t_box
+    }
+}
+
+/// Build the exact intersection perimeter of `Circle(origin, radius)` with
+/// `RoundedRect(rect, corner_radius)` around `origin`.
+fn ripple_polygon(origin: Pos2, radius: f32, rect: Rect, corner_radius: f32) -> Vec<Pos2> {
+    const SAMPLES: usize = 48;
+    let r = corner_radius.clamp(0.0, rect.width().min(rect.height()) * 0.5);
+    let origin = clamp_into_rounded_rect(origin, rect, r);
+    let mut pts = Vec::with_capacity(SAMPLES);
+    for i in 0..SAMPLES {
+        let angle = (i as f32 / SAMPLES as f32) * std::f32::consts::TAU;
+        let (dy, dx) = angle.sin_cos();
+        let d_max = ray_distance_to_rounded_rect(origin, dx, dy, rect, r);
+        let d = radius.min(d_max);
+        pts.push(Pos2::new(origin.x + dx * d, origin.y + dy * d));
+    }
+    pts
+}
+
+/// Paint a calm, single-wave Material 3 radial click ripple strictly inside
+/// `(rect, corner_radius)` using an explicit triangle fan from `origin` (never
+/// double-triggers on press + release, never overflows rounded corners).
+pub fn paint_m3_ripple(ui: &Ui, rect: Rect, corner_radius: f32, resp: &Response) {
+    if !kit_is_material3() {
+        return;
+    }
+    const EXPAND_SECS: f64 = 0.28;
+    const FADE_SECS: f64 = 0.24;
+    let id = resp.id.with("m3_ripple");
+    let now = ui.ctx().input(|i| i.time);
+    let pressed_here = resp.hovered() && ui.ctx().input(|i| i.pointer.primary_pressed());
+    let held = resp.is_pointer_button_down_on();
+    let existing = ui.ctx().data(|d| d.get_temp::<M3RippleState>(id));
+
+    if pressed_here {
+        let origin = ui
+            .ctx()
+            .input(|i| i.pointer.interact_pos())
+            .filter(|p| rect.contains(*p))
+            .unwrap_or_else(|| rect.center());
+        ui.ctx().data_mut(|d| {
+            d.insert_temp(
+                id,
+                M3RippleState {
+                    origin,
+                    start_time: now,
+                    released_at: None,
+                },
+            );
+        });
+    } else if resp.clicked() && existing.is_none() {
+        // Keyboard activation (Enter/Space) without a preceding pointer press.
+        ui.ctx().data_mut(|d| {
+            d.insert_temp(
+                id,
+                M3RippleState {
+                    origin: rect.center(),
+                    start_time: now,
+                    released_at: Some(now + 0.06),
+                },
+            );
+        });
+    } else if let Some(mut st) = existing {
+        // Latch release once when the button is let go; never restart the wave.
+        if !held && st.released_at.is_none() {
+            st.released_at = Some(now);
+            ui.ctx().data_mut(|d| {
+                d.insert_temp(id, st);
+            });
+        }
+    }
+
+    let Some(st) = ui.ctx().data(|d| d.get_temp::<M3RippleState>(id)) else {
+        return;
+    };
+    let expand_t = ((now - st.start_time).max(0.0) / EXPAND_SECS).clamp(0.0, 1.0) as f32;
+    let fade_t = match st.released_at {
+        Some(rel) => ((now - rel).max(0.0) / FADE_SECS).clamp(0.0, 1.0) as f32,
+        None => 0.0,
+    };
+    if fade_t >= 1.0 {
+        ui.ctx().data_mut(|d| {
+            d.remove::<M3RippleState>(id);
+        });
+        return;
+    }
+
+    let r = corner_radius.clamp(0.0, rect.width().min(rect.height()) * 0.5);
+    let origin = clamp_into_rounded_rect(st.origin, rect, r);
+    // Farthest corner distance from `origin` so the wave fills the whole shape.
+    let max_r = [
+        rect.left_top(),
+        rect.right_top(),
+        rect.left_bottom(),
+        rect.right_bottom(),
+    ]
+    .into_iter()
+    .map(|corner| (corner - origin).length())
+    .fold(0.0_f32, f32::max);
+    let radius = 4.0 + m3_ease_out(expand_t) * max_r;
+    // Calm M3 pressed state-layer opacity (~13%), smoothly fading out on release.
+    let alpha_f = (1.0 - fade_t) * (1.0 - fade_t) * 34.0;
+    let alpha = alpha_f.round().clamp(0.0, 255.0) as u8;
+    if alpha > 0 {
+        let a = kit().accent;
+        let tint = Color32::from_rgba_unmultiplied(a.r(), a.g(), a.b(), alpha);
+        let pts = ripple_polygon(origin, radius, rect, r);
+        let n = pts.len();
+        if n >= 3 {
+            let mut mesh = egui::Mesh::default();
+            mesh.vertices.reserve(n + 1);
+            mesh.indices.reserve(n * 3);
+            mesh.colored_vertex(origin, tint);
+            for pt in pts {
+                mesh.colored_vertex(pt, tint);
+            }
+            for i in 0..n {
+                let a_idx = (i + 1) as u32;
+                let b_idx = if i + 1 == n { 1 } else { (i + 2) as u32 };
+                mesh.add_triangle(0, a_idx, b_idx);
+            }
+            ui.painter().add(egui::Shape::mesh(mesh));
+        }
+    }
+    ui.ctx().request_repaint();
+}
+
+/// Animated Material 3 Switch control (sliding thumb + morphing diameter +
+/// smooth track transition). Used only when a Material 3 theme is active.
+pub fn paint_m3_switch(ui: &mut Ui, on: &mut bool, label: &str) -> Response {
+    let c = kit();
+    let track_w = 38.0_f32;
+    let track_h = 22.0_f32;
+    let gap = 10.0_f32;
+    let font = FontId::proportional(13.0);
+    let galley = ui.painter().layout_no_wrap(label.to_owned(), font, c.text);
+    let total_w = track_w + gap + galley.size().x;
+    let total_h = track_h.max(galley.size().y + 4.0);
+    let (rect, mut resp) = ui.allocate_exact_size(egui::vec2(total_w, total_h), Sense::click());
+    if resp.clicked() {
+        *on = !*on;
+        resp.mark_changed();
+    }
+    let anim = m3_ease_out(
+        ui.ctx()
+            .animate_bool_with_time(resp.id.with("m3_sw"), *on, 0.22),
+    );
+    let hover_t = ui
+        .ctx()
+        .animate_bool_with_time(resp.id.with("m3_sw_hov"), resp.hovered(), 0.14);
+
+    let track_rect = Rect::from_min_size(
+        Pos2::new(rect.left(), rect.center().y - track_h * 0.5),
+        egui::vec2(track_w, track_h),
+    );
+    let track_r = track_h * 0.5;
+    let track_fill = lerp_color(c.button, c.accent, anim);
+    let p = ui.painter();
+    p.rect_filled(track_rect, track_r, track_fill);
+    if anim < 0.99 {
+        let outline_a = ((1.0 - anim) * 255.0).round() as u8;
+        let o = c.field_stroke;
+        p.rect_stroke(
+            track_rect,
+            track_r,
+            Stroke::new(
+                1.5_f32,
+                Color32::from_rgba_unmultiplied(o.r(), o.g(), o.b(), outline_a),
+            ),
+            StrokeKind::Inside,
+        );
+    }
+
+    // Thumb: slides left -> right and grows from 12px (off) to 16px (on).
+    let thumb_x = track_rect.left() + 11.0 + anim * (track_w - 22.0);
+    let thumb_center = Pos2::new(thumb_x, track_rect.center().y);
+    let pressed = resp.is_pointer_button_down_on();
+    let thumb_r = if pressed { 8.8 } else { 6.0 + anim * 2.0 };
+    if hover_t > 0.01 {
+        let a = c.accent;
+        let halo_a = (hover_t * 36.0).round() as u8;
+        p.circle_filled(
+            thumb_center,
+            13.5,
+            Color32::from_rgba_unmultiplied(a.r(), a.g(), a.b(), halo_a),
+        );
+    }
+    let thumb_off = if kit_is_light() {
+        c.field_stroke
+    } else {
+        c.disabled_text
+    };
+    let thumb_on = ink_on_accent(c.accent);
+    p.circle_filled(thumb_center, thumb_r, lerp_color(thumb_off, thumb_on, anim));
+
+    // Tiny checkmark inside thumb once mostly ON.
+    if anim > 0.65 {
+        let check_a = (((anim - 0.65) / 0.35) * 255.0).round() as u8;
+        let ch = c.accent;
+        let check_col = Color32::from_rgba_unmultiplied(ch.r(), ch.g(), ch.b(), check_a);
+        let st = Stroke::new(1.6_f32, check_col);
+        p.line_segment(
+            [
+                Pos2::new(thumb_center.x - 3.2, thumb_center.y + 0.2),
+                Pos2::new(thumb_center.x - 0.8, thumb_center.y + 2.6),
+            ],
+            st,
+        );
+        p.line_segment(
+            [
+                Pos2::new(thumb_center.x - 0.8, thumb_center.y + 2.6),
+                Pos2::new(thumb_center.x + 3.4, thumb_center.y - 2.4),
+            ],
+            st,
+        );
+    }
+
+    p.galley(
+        Pos2::new(
+            track_rect.right() + gap,
+            rect.center().y - galley.size().y * 0.5,
+        ),
+        galley,
+        c.text,
+    );
+    let label_owned = label.to_owned();
+    let checked = *on;
+    resp.widget_info(move || {
+        egui::WidgetInfo::selected(
+            egui::WidgetType::Checkbox,
+            true,
+            checked,
+            label_owned.clone(),
+        )
+    });
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
 // ---- widgets ----------------------------------------------------------------
 
 /// One module on the far-left rail: icon in a rounded pill, label below.
@@ -1779,6 +2317,38 @@ pub fn rail_item(
     let c = kit();
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(RAIL_WIDTH, 58.0), Sense::click());
     let hovered = resp.hovered();
+    if kit_is_material3() {
+        let active_t = m3_ease_out(ui.ctx().animate_bool_with_time(
+            resp.id.with("m3_rail_act"),
+            active,
+            0.24,
+        ));
+        let hover_t =
+            ui.ctx()
+                .animate_bool_with_time(resp.id.with("m3_rail_hov"), hovered && !active, 0.16);
+        let full_pill = Rect::from_center_size(
+            Pos2::new(rect.center().x, rect.top() + 20.0),
+            egui::vec2(56.0, 30.0),
+        );
+        let p = ui.painter();
+        if hover_t > 0.01 {
+            let h_col = lerp_color(Color32::TRANSPARENT, c.hover_light, hover_t);
+            p.rect_filled(full_pill, 15.0, h_col);
+        }
+        paint_m3_ripple(ui, full_pill, 15.0, &resp);
+        let base_fg = lerp_color(c.disabled_text, c.text, hover_t);
+        let color = lerp_color(base_fg, c.accent_text, active_t);
+        draw_icon(ui.painter(), full_pill.center(), color);
+        ui.painter().text(
+            Pos2::new(rect.center().x, rect.top() + 45.0),
+            Align2::CENTER_CENTER,
+            label,
+            FontId::proportional(11.0),
+            color,
+        );
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label));
+        return resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+    }
     let pill = Rect::from_center_size(
         Pos2::new(rect.center().x, rect.top() + 20.0),
         egui::vec2(42.0, 28.0),
@@ -1822,8 +2392,25 @@ pub fn scene_row(
     let width = ui.available_width();
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, 58.0), Sense::click());
     let card = rect.shrink2(egui::vec2(8.0, 2.0));
-    let p = ui.painter();
-    if selected {
+    if kit_is_material3() {
+        let sel_t = m3_ease_out(ui.ctx().animate_bool_with_time(
+            resp.id.with("m3_sc_sel"),
+            selected,
+            0.22,
+        ));
+        let hov_t = ui.ctx().animate_bool_with_time(
+            resp.id.with("m3_sc_hov"),
+            resp.hovered() && !selected,
+            0.14,
+        );
+        let base_bg = lerp_color(Color32::TRANSPARENT, c.hover_light, hov_t);
+        let bg = lerp_color(base_bg, c.accent_soft, sel_t);
+        if bg != Color32::TRANSPARENT {
+            ui.painter().rect_filled(card, 16.0, bg);
+        }
+        paint_m3_ripple(ui, card, 16.0, &resp);
+    } else if selected {
+        let p = ui.painter();
         p.rect_filled(card, 8.0, c.accent_soft);
         let bar = Rect::from_min_size(
             Pos2::new(card.left(), card.top() + 10.0),
@@ -1831,8 +2418,9 @@ pub fn scene_row(
         );
         p.rect_filled(bar, 1.5, c.accent);
     } else if resp.hovered() {
-        p.rect_filled(card, 8.0, c.hover_light);
+        ui.painter().rect_filled(card, 8.0, c.hover_light);
     }
+    let p = ui.painter();
     let left = card.left() + 14.0;
     let right = card.right() - 12.0;
     let muted = c.disabled_text;
@@ -1912,9 +2500,23 @@ pub fn scene_row(
 pub fn menu_trigger(ui: &mut Ui) -> Response {
     let c = kit();
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(82.0, 28.0), Sense::click());
+    if kit_is_material3() {
+        let hov_t =
+            ui.ctx()
+                .animate_bool_with_time(resp.id.with("m3_menu_hov"), resp.hovered(), 0.14);
+        let fill = if resp.is_pointer_button_down_on() {
+            c.field_stroke
+        } else {
+            lerp_color(c.button, c.button_hover, hov_t)
+        };
+        ui.painter().rect_filled(rect, 14.0, fill);
+        paint_m3_ripple(ui, rect, 14.0, &resp);
+    } else {
+        let p = ui.painter();
+        p.rect_filled(rect, 7.0, button_fill(&resp));
+        p.rect_stroke(rect, 7.0, Stroke::new(1.0_f32, c.sep), StrokeKind::Inside);
+    }
     let p = ui.painter();
-    p.rect_filled(rect, 7.0, button_fill(&resp));
-    p.rect_stroke(rect, 7.0, Stroke::new(1.0_f32, c.sep), StrokeKind::Inside);
     let st = Stroke::new(1.5_f32, c.text);
     let x0 = rect.left() + 12.0;
     for dy in [-4.0_f32, 0.0, 4.0] {
@@ -1973,18 +2575,28 @@ pub fn project_card(ui: &mut Ui, name: &str, path: &str, when: &str) -> ProjectC
         egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Remove from list")
     });
     let hovered = resp.hovered() || remove.hovered();
+    let m3 = kit_is_material3();
     let p = ui.painter().clone();
-    let fill = if hovered { c.hover_light } else { c.surface };
-    let border = if hovered { c.field_stroke } else { c.sep };
-    p.rect_filled(card, 8.0, fill);
-    p.rect_stroke(card, 8.0, Stroke::new(1.0_f32, border), StrokeKind::Inside);
+    if m3 {
+        let hov_t = ui
+            .ctx()
+            .animate_bool_with_time(resp.id.with("m3_card_hov"), hovered, 0.16);
+        let fill = lerp_color(c.surface, c.button_hover, hov_t);
+        p.rect_filled(card, 16.0, fill);
+        paint_m3_ripple(ui, card, 16.0, &resp);
+    } else {
+        let fill = if hovered { c.hover_light } else { c.surface };
+        let border = if hovered { c.field_stroke } else { c.sep };
+        p.rect_filled(card, 8.0, fill);
+        p.rect_stroke(card, 8.0, Stroke::new(1.0_f32, border), StrokeKind::Inside);
 
-    if resp.hovered() {
-        let bar = Rect::from_min_size(
-            Pos2::new(card.left(), card.top() + 12.0),
-            egui::vec2(3.0, card.height() - 24.0),
-        );
-        p.rect_filled(bar, 1.5, c.accent);
+        if resp.hovered() {
+            let bar = Rect::from_min_size(
+                Pos2::new(card.left(), card.top() + 12.0),
+                egui::vec2(3.0, card.height() - 24.0),
+            );
+            p.rect_filled(bar, 1.5, c.accent);
+        }
     }
 
     // Document tile.
@@ -1992,7 +2604,7 @@ pub fn project_card(ui: &mut Ui, name: &str, path: &str, when: &str) -> ProjectC
         Pos2::new(card.left() + 14.0, card.center().y - 19.0),
         egui::vec2(38.0, 38.0),
     );
-    p.rect_filled(tile, 8.0, c.accent_soft);
+    p.rect_filled(tile, if m3 { 14.0 } else { 8.0 }, c.accent_soft);
     let st = Stroke::new(1.4_f32, c.accent_text);
     let page = Rect::from_center_size(tile.center(), egui::vec2(14.0, 18.0));
     p.rect_stroke(page, 2.0, st, StrokeKind::Inside);
@@ -2033,7 +2645,7 @@ pub fn project_card(ui: &mut Ui, name: &str, path: &str, when: &str) -> ProjectC
                 Pos2::new(badge_x, card.top() + 13.5),
                 egui::vec2(badge_w, badge_h),
             );
-            p.rect_filled(badge_rect, 4.0, c.accent_soft);
+            p.rect_filled(badge_rect, if m3 { 9.0 } else { 4.0 }, c.accent_soft);
             p.galley(
                 Pos2::new(
                     badge_rect.center().x - badge_g.size().x / 2.0,
@@ -2182,7 +2794,8 @@ mod tests {
         // Sepia, HighContrast, KitScenarist, KitScenaristDark) plus the six
         // writer-facing editor themes from the design brief.
         assert_eq!(Theme::SCRIPT.len(), 12);
-        assert_eq!(Theme::ALL.len(), 35);
+        assert_eq!(Theme::MATERIAL3.len(), 2);
+        assert_eq!(Theme::ALL.len(), 37);
     }
 
     /// KIT Scenarist colours, sampled from the reference editor/PDF:
@@ -2402,5 +3015,76 @@ mod tests {
         );
         assert_eq!(visuals.panel_fill, Theme::Light.palette().window);
         let _ = ctx.end_pass();
+    }
+
+    #[test]
+    fn material3_design_language_is_independent_of_color_theme() {
+        set_kit_theme(Theme::Midnight);
+        set_kit_design(DesignLanguage::Default);
+        assert!(!kit_is_material3());
+        let midnight_default = kit_visuals();
+        assert_eq!(
+            midnight_default.window_corner_radius,
+            CornerRadius::same(12)
+        );
+        assert_eq!(
+            midnight_default.widgets.inactive.corner_radius,
+            CornerRadius::same(7)
+        );
+
+        // Material 3 design works on top of ANY color theme (including Midnight,
+        // Catppuccin, Light, and the M3 palettes).
+        for theme in [
+            Theme::Midnight,
+            Theme::Catppuccin,
+            Theme::Light,
+            Theme::Material3Dark,
+            Theme::Material3Light,
+        ] {
+            set_kit_theme(theme);
+            set_kit_design(DesignLanguage::Material3);
+            assert!(kit_is_material3());
+            let v = kit_visuals();
+            assert_eq!(v.window_corner_radius, CornerRadius::same(28));
+            assert_eq!(v.menu_corner_radius, CornerRadius::same(16));
+            assert_eq!(v.widgets.inactive.corner_radius, CornerRadius::same(20));
+            assert_eq!(v.window_stroke, Stroke::NONE);
+        }
+
+        // Switching back to Default restores classic radii even on M3 palettes.
+        set_kit_theme(Theme::Material3Dark);
+        set_kit_design(DesignLanguage::Default);
+        assert!(!kit_is_material3());
+        assert_eq!(kit_visuals().window_corner_radius, CornerRadius::same(12));
+        set_kit_theme(Theme::Midnight);
+    }
+
+    #[test]
+    fn m3_ripple_polygon_stays_inside_circular_and_pill_buttons() {
+        // Circular toolbar button (28x28, r = 14)
+        let circle_rect = Rect::from_min_size(Pos2::new(100.0, 40.0), egui::vec2(28.0, 28.0));
+        let pts = ripple_polygon(Pos2::new(106.0, 46.0), 40.0, circle_rect, 14.0);
+        for p in pts {
+            let d = (p - circle_rect.center()).length();
+            assert!(
+                d <= 14.01,
+                "circular ripple point {p:?} escaped circle (dist = {d:.3})"
+            );
+        }
+
+        // Pill nav button (56x30, r = 15)
+        let pill_rect = Rect::from_min_size(Pos2::new(10.0, 20.0), egui::vec2(56.0, 30.0));
+        let pts = ripple_polygon(Pos2::new(15.0, 25.0), 60.0, pill_rect, 15.0);
+        let core_min_x = pill_rect.min.x + 15.0;
+        let core_max_x = pill_rect.max.x - 15.0;
+        let mid_y = pill_rect.center().y;
+        for p in pts {
+            let cx = p.x.clamp(core_min_x, core_max_x);
+            let d = (p - Pos2::new(cx, mid_y)).length();
+            assert!(
+                d <= 15.01,
+                "pill ripple point {p:?} escaped rounded pill (dist = {d:.3})"
+            );
+        }
     }
 }
